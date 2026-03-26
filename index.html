@@ -1,62 +1,95 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>FC Ultimate V20</title>
+<title>FC Ultimate V21</title>
 
 <style>
-body { background:#0b1220; color:white; font-family:Arial; text-align:center; }
+body {
+  background: linear-gradient(135deg,#0f172a,#1e293b);
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+
+h1 { margin-top:20px; }
+
+button {
+  background:#22c55e;
+  border:none;
+  padding:10px;
+  margin:5px;
+  border-radius:8px;
+  color:white;
+  font-weight:bold;
+}
+
+.container {
+  max-width:900px;
+  margin:auto;
+}
 
 .slot, .benchSlot {
- width:80px; height:110px;
- border:2px dashed gray;
- display:inline-block;
- margin:5px;
- font-size:10px;
+  width:80px;
+  height:110px;
+  border:2px dashed #555;
+  display:inline-block;
+  margin:5px;
+  border-radius:10px;
 }
 
 .card {
- width:80px;
- height:110px;
- border-radius:10px;
+  width:80px;
+  height:110px;
+  border-radius:10px;
+  padding:3px;
+  font-size:11px;
 }
 
-.gold { background:gold; color:black; }
-.special { background:purple; }
+.gold { background:linear-gradient(gold,#bfa100); color:black; }
+.special { background:#9333ea; }
 .icon { background:white; color:black; border:2px solid gold; }
 
-.link { height:5px; margin:2px; }
-.green { background:green; }
-.yellow { background:yellow; }
-.red { background:red; }
+.topbar {
+  margin:10px;
+  font-size:18px;
+}
 
+.section {
+  margin:20px 0;
+}
 </style>
 </head>
 
 <body>
 
-<h1>⚽ FC Ultimate V20</h1>
+<h1>⚽ FC Ultimate V21</h1>
 
-<input id="user">
+<input id="user" placeholder="Username">
 <button onclick="start()">Start</button>
 
-<div id="game" style="display:none">
+<div id="game" style="display:none" class="container">
 
-<h3>💰 Coins: <span id="coins"></span></h3>
+<div class="topbar">
+💰 Coins: <span id="coins"></span>
+</div>
 
+<div class="section">
 <h3>⚽ Squad (4-3-3)</h3>
 <div id="squad"></div>
+</div>
 
+<div class="section">
 <h3>🪑 Bench</h3>
 <div id="bench"></div>
+</div>
 
-<h3>🧠 Chemistry</h3>
-<div id="chemLinks"></div>
+<div class="section">
+<button onclick="pack()">🎰 Pack (50)</button>
+<button onclick="playMatch()">⚽ Play Match (+100)</button>
+<button onclick="submitSBC()">🧩 SBC (+200)</button>
+</div>
 
-<h3>🛒 Market</h3>
-<div id="market"></div>
-
-<button onclick="pack()">Pack</button>
-<button onclick="submitSBC()">SBC</button>
+<div id="result"></div>
 
 </div>
 
@@ -65,10 +98,8 @@ body { background:#0b1220; color:white; font-family:Arial; text-align:center; }
 let user="";
 let selected=null;
 
-// FORMATION
 const formation=["LW","ST","RW","CM","CM","CM","LB","CB","CB","RB","GK"];
 
-// DATABASE
 const players=[];
 const positions=["ST","LW","RW","CM","CB","GK"];
 
@@ -77,22 +108,19 @@ for(let i=0;i<150;i++){
   name:"Player "+i,
   r:Math.floor(Math.random()*60)+40,
   pos:positions[Math.floor(Math.random()*positions.length)],
-  n:["ENG","ESP","BRA"][Math.floor(Math.random()*3)],
-  c:["ClubA","ClubB"][Math.floor(Math.random()*2)],
   t:["gold","special","icon"][Math.floor(Math.random()*3)]
  });
 }
 
-// LOGIN
+// START
 function start(){
  user=document.getElementById("user").value;
 
  if(!localStorage.getItem(user)){
   localStorage.setItem(user,JSON.stringify({
-   coins:300,
+   coins:500,
    squad:Array(11).fill(null),
-   bench:Array(7).fill(null),
-   market:[]
+   bench:Array(7).fill(null)
   }));
  }
 
@@ -111,11 +139,9 @@ function load(){
 
  renderSquad(d);
  renderBench(d);
- renderMarket(d);
- renderChem(d);
 }
 
-// RENDER SQUAD
+// SQUAD
 function renderSquad(d){
  squad.innerHTML="";
  d.squad.forEach((p,i)=>{
@@ -139,7 +165,7 @@ function renderBench(d){
 
   div.onclick=()=>select(i,"bench");
 
-  div.innerHTML=p?card(p):"Empty";
+  div.innerHTML=p?card(p):"";
 
   bench.appendChild(div);
  });
@@ -192,58 +218,41 @@ function select(i,type){
 // PACK
 function pack(){
  let d=getData();
- if(d.coins<50) return;
+ if(d.coins<50){
+  result.innerText="Not enough coins";
+  return;
+ }
 
  d.coins-=50;
 
  let p=players[Math.floor(Math.random()*players.length)];
 
- d.bench.push(p);
+ // auto put in bench if space
+ let idx=d.bench.findIndex(x=>x==null);
+ if(idx!==-1){
+  d.bench[idx]=p;
+ }
 
  save(d);
  load();
 }
 
-// MARKET
-function renderMarket(d){
- market.innerHTML="";
+// MATCH
+function playMatch(){
+ let d=getData();
 
- players.slice(0,10).forEach(p=>{
-  let b=document.createElement("button");
-  b.innerText=p.name;
+ let strength=d.squad.reduce((a,b)=>a+(b?b.r:0),0);
+ let opp=Math.random()*500;
 
-  b.onclick=()=>{
-   if(d.coins>=100){
-    d.coins-=100;
-    d.bench.push(p);
-    save(d);
-    load();
-   }
-  };
-
-  market.appendChild(b);
- });
-}
-
-// CHEMISTRY LINKS
-function renderChem(d){
- chemLinks.innerHTML="";
-
- for(let i=0;i<d.squad.length-1;i++){
-  let p1=d.squad[i];
-  let p2=d.squad[i+1];
-
-  let div=document.createElement("div");
-  div.className="link";
-
-  if(p1 && p2){
-   if(p1.n===p2.n && p1.c===p2.c) div.classList.add("green");
-   else if(p1.n===p2.n || p1.c===p2.c) div.classList.add("yellow");
-   else div.classList.add("red");
-  }
-
-  chemLinks.appendChild(div);
+ if(strength>opp){
+  d.coins+=100;
+  result.innerText="WIN +100 coins";
+ }else{
+  result.innerText="LOSS";
  }
+
+ save(d);
+ load();
 }
 
 // SBC
@@ -254,13 +263,10 @@ function submitSBC(){
 
  if(avg>75){
   d.coins+=200;
-  alert("SBC DONE");
+  result.innerText="SBC COMPLETE +200";
  }else{
-  alert("FAILED");
+  result.innerText="Need stronger squad";
  }
-
- save(d);
- load();
 }
 
 </script>
