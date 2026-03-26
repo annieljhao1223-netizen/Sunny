@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>FC Ultimate Pro</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+}
+
+.squad {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  gap: 10px;
+  justify-content: center;
+}
+
+.player {
+  background: gold;
+  color: black;
+  padding: 5px;
+  border-radius: 8px;
+}
+
+button {
+  padding: 8px;
+  margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>⚽ FC Ultimate Pro</h1>
+
+<div id="login">
+<input id="user" placeholder="username">
+<button onclick="login()">Login</button>
+</div>
+
+<div id="game" style="display:none">
+
+<h2 id="welcome"></h2>
+
+<h3>💰 Coins: <span id="coins"></span></h3>
+
+<h3>🔥 Squad</h3>
+<div class="squad" id="squad"></div>
+
+<h3>🛒 Market</h3>
+<div id="market"></div>
+
+<h3>🧠 Chemistry: <span id="chem"></span></h3>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+<script>
+
+const players = [
+  {name:"Messi", rating:95, pos:"RW", nation:"ARG", price:100},
+  {name:"Mbappe", rating:94, pos:"ST", nation:"FRA", price:120},
+  {name:"Yamal", rating:92, pos:"RW", nation:"ESP", price:90},
+  {name:"Pedri", rating:88, pos:"CM", nation:"ESP", price:70},
+  {name:"Haaland", rating:94, pos:"ST", nation:"NOR", price:110},
+  {name:"Bellingham", rating:90, pos:"CM", nation:"ENG", price:85}
+];
+
+function login(){
+  let u = document.getElementById("user").value;
+
+  if(!localStorage.getItem(u)){
+    let data = {
+      coins:200,
+      squad:[]
+    };
+    localStorage.setItem(u, JSON.stringify(data));
+  }
+
+  localStorage.setItem("current", u);
+  load();
+}
+
+function load(){
+  let u = localStorage.getItem("current");
+  let data = JSON.parse(localStorage.getItem(u));
+
+  document.getElementById("login").style.display="none";
+  document.getElementById("game").style.display="block";
+
+  document.getElementById("welcome").innerText = "Welcome " + u;
+  document.getElementById("coins").innerText = data.coins;
+
+  renderSquad(data);
+  renderMarket(data);
+  calcChem(data);
+}
+
+function renderSquad(data){
+  let squadDiv = document.getElementById("squad");
+  squadDiv.innerHTML="";
+
+  data.squad.forEach(p=>{
+    let div=document.createElement("div");
+    div.className="player";
+    div.innerText=p.name+" "+p.rating;
+    squadDiv.appendChild(div);
+  });
+}
+
+function renderMarket(data){
+  let marketDiv = document.getElementById("market");
+  marketDiv.innerHTML="";
+
+  players.forEach(p=>{
+    let btn=document.createElement("button");
+    btn.innerText = p.name+" ("+p.price+")";
+
+    btn.onclick=()=>{
+      if(data.coins>=p.price){
+        data.coins-=p.price;
+        data.squad.push(p);
+        save(data);
+      } else {
+        alert("Not enough coins");
+      }
+    };
+
+    marketDiv.appendChild(btn);
+  });
+}
+
+function calcChem(data){
+  let chem=0;
+
+  for(let i=0;i<data.squad.length;i++){
+    for(let j=i+1;j<data.squad.length;j++){
+      if(data.squad[i].nation===data.squad[j].nation){
+        chem+=10;
+      }
+    }
+  }
+
+  document.getElementById("chem").innerText = chem;
+}
+
+function save(data){
+  let u=localStorage.getItem("current");
+  localStorage.setItem(u, JSON.stringify(data));
+  load();
+}
+
+function logout(){
+  localStorage.removeItem("current");
+  location.reload();
+}
+
+if(localStorage.getItem("current")){
+  load();
+}
+
+</script>
+
+</body>
+</html>
