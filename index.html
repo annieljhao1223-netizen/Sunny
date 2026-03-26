@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>FC Ultimate V20</title>
+
+<style>
+body { background:#0b1220; color:white; font-family:Arial; text-align:center; }
+
+.slot, .benchSlot {
+ width:80px; height:110px;
+ border:2px dashed gray;
+ display:inline-block;
+ margin:5px;
+ font-size:10px;
+}
+
+.card {
+ width:80px;
+ height:110px;
+ border-radius:10px;
+}
+
+.gold { background:gold; color:black; }
+.special { background:purple; }
+.icon { background:white; color:black; border:2px solid gold; }
+
+.link { height:5px; margin:2px; }
+.green { background:green; }
+.yellow { background:yellow; }
+.red { background:red; }
+
+</style>
+</head>
+
+<body>
+
+<h1>⚽ FC Ultimate V20</h1>
+
+<input id="user">
+<button onclick="start()">Start</button>
+
+<div id="game" style="display:none">
+
+<h3>💰 Coins: <span id="coins"></span></h3>
+
+<h3>⚽ Squad (4-3-3)</h3>
+<div id="squad"></div>
+
+<h3>🪑 Bench</h3>
+<div id="bench"></div>
+
+<h3>🧠 Chemistry</h3>
+<div id="chemLinks"></div>
+
+<h3>🛒 Market</h3>
+<div id="market"></div>
+
+<button onclick="pack()">Pack</button>
+<button onclick="submitSBC()">SBC</button>
+
+</div>
+
+<script>
+
+let user="";
+let selected=null;
+
+// FORMATION
+const formation=["LW","ST","RW","CM","CM","CM","LB","CB","CB","RB","GK"];
+
+// DATABASE
+const players=[];
+const positions=["ST","LW","RW","CM","CB","GK"];
+
+for(let i=0;i<150;i++){
+ players.push({
+  name:"Player "+i,
+  r:Math.floor(Math.random()*60)+40,
+  pos:positions[Math.floor(Math.random()*positions.length)],
+  n:["ENG","ESP","BRA"][Math.floor(Math.random()*3)],
+  c:["ClubA","ClubB"][Math.floor(Math.random()*2)],
+  t:["gold","special","icon"][Math.floor(Math.random()*3)]
+ });
+}
+
+// LOGIN
+function start(){
+ user=document.getElementById("user").value;
+
+ if(!localStorage.getItem(user)){
+  localStorage.setItem(user,JSON.stringify({
+   coins:300,
+   squad:Array(11).fill(null),
+   bench:Array(7).fill(null),
+   market:[]
+  }));
+ }
+
+ document.getElementById("game").style.display="block";
+ load();
+}
+
+// DATA
+function getData(){ return JSON.parse(localStorage.getItem(user)); }
+function save(d){ localStorage.setItem(user,JSON.stringify(d)); }
+
+// LOAD
+function load(){
+ let d=getData();
+ coins.innerText=d.coins;
+
+ renderSquad(d);
+ renderBench(d);
+ renderMarket(d);
+ renderChem(d);
+}
+
+// RENDER SQUAD
+function renderSquad(d){
+ squad.innerHTML="";
+ d.squad.forEach((p,i)=>{
+  let div=document.createElement("div");
+  div.className="slot";
+
+  div.onclick=()=>select(i,"squad");
+
+  div.innerHTML=p?card(p):formation[i];
+
+  squad.appendChild(div);
+ });
+}
+
+// BENCH
+function renderBench(d){
+ bench.innerHTML="";
+ d.bench.forEach((p,i)=>{
+  let div=document.createElement("div");
+  div.className="benchSlot";
+
+  div.onclick=()=>select(i,"bench");
+
+  div.innerHTML=p?card(p):"Empty";
+
+  bench.appendChild(div);
+ });
+}
+
+// CARD
+function card(p){
+ return `<div class="card ${p.t}">${p.r}<br>${p.name}<br>${p.pos}</div>`;
+}
+
+// SELECT + SWAP
+function select(i,type){
+ let d=getData();
+
+ if(!selected){
+  selected={i,type};
+ }else{
+  let temp;
+
+  if(selected.type==="squad" && type==="bench"){
+   temp=d.squad[selected.i];
+   d.squad[selected.i]=d.bench[i];
+   d.bench[i]=temp;
+  }
+
+  if(selected.type==="bench" && type==="squad"){
+   temp=d.bench[selected.i];
+   d.bench[selected.i]=d.squad[i];
+   d.squad[i]=temp;
+  }
+
+  if(selected.type===type){
+   if(type==="squad"){
+    temp=d.squad[selected.i];
+    d.squad[selected.i]=d.squad[i];
+    d.squad[i]=temp;
+   }else{
+    temp=d.bench[selected.i];
+    d.bench[selected.i]=d.bench[i];
+    d.bench[i]=temp;
+   }
+  }
+
+  selected=null;
+  save(d);
+  load();
+ }
+}
+
+// PACK
+function pack(){
+ let d=getData();
+ if(d.coins<50) return;
+
+ d.coins-=50;
+
+ let p=players[Math.floor(Math.random()*players.length)];
+
+ d.bench.push(p);
+
+ save(d);
+ load();
+}
+
+// MARKET
+function renderMarket(d){
+ market.innerHTML="";
+
+ players.slice(0,10).forEach(p=>{
+  let b=document.createElement("button");
+  b.innerText=p.name;
+
+  b.onclick=()=>{
+   if(d.coins>=100){
+    d.coins-=100;
+    d.bench.push(p);
+    save(d);
+    load();
+   }
+  };
+
+  market.appendChild(b);
+ });
+}
+
+// CHEMISTRY LINKS
+function renderChem(d){
+ chemLinks.innerHTML="";
+
+ for(let i=0;i<d.squad.length-1;i++){
+  let p1=d.squad[i];
+  let p2=d.squad[i+1];
+
+  let div=document.createElement("div");
+  div.className="link";
+
+  if(p1 && p2){
+   if(p1.n===p2.n && p1.c===p2.c) div.classList.add("green");
+   else if(p1.n===p2.n || p1.c===p2.c) div.classList.add("yellow");
+   else div.classList.add("red");
+  }
+
+  chemLinks.appendChild(div);
+ }
+}
+
+// SBC
+function submitSBC(){
+ let d=getData();
+
+ let avg=d.squad.reduce((a,b)=>a+(b?b.r:0),0)/11;
+
+ if(avg>75){
+  d.coins+=200;
+  alert("SBC DONE");
+ }else{
+  alert("FAILED");
+ }
+
+ save(d);
+ load();
+}
+
+</script>
+
+</body>
+</html>
